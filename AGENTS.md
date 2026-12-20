@@ -5,7 +5,7 @@ Local MCP server deployment for Monarch Money (based on `robcerda/monarch-mcp-se
 ## Status (as of 2026-12-20)
 
 - **Setup complete and verified live.**
-- Upstream cloned at `6ae1caa` (`robcerda/monarch-mcp-server` `main`), branched locally to `master` with `upstream` = `robcerda/monarch-mcp-server` and `origin` = personal fork repo.
+- Upstream cloned at `6ae1caa` (`robcerda/monarch-mcp-server` `main`), branched locally to `master` with `upstream` = `robcerda/monarch-mcp-server` and `origin` = personal GitHub repo (public, default branch `master`; first pushed 2026-12-20 at `c12391c`).
 - Python 3.12 `.venv` installed from `requirements-lock.txt --require-hashes` + `pip install -e . --no-deps` (`mcp==1.30.0`, `monarchmoneycommunity==1.7.1`, `gql==4.4.0`, `keyring==25.7.0`).
 - Monarch Money session authenticated via browser cookie (`login_setup.py`, Option 1) and stored in Windows Credential Manager (`auth_mode=cookie`). Temporary `cookie.txt` deleted.
 - Background Windows Scheduled Task `MonarchMCPServer` running windowless (`pythonw.exe`) on `http://127.0.0.1:8842/mcp` with full read/write (`MONARCH_MCP_READ_ONLY=0`, 71 tools registered).
@@ -16,7 +16,7 @@ Local MCP server deployment for Monarch Money (based on `robcerda/monarch-mcp-se
 - Deployment is complete and running locally.
 - Future optional work:
   - Wire `http://127.0.0.1:8842/mcp` (or `.venv\Scripts\monarch-mcp-server.exe` for `stdio`) into any local LLM clients as needed.
-  - Pull upstream updates via `git fetch upstream; git merge upstream/main` and re-install locked dependencies in `.venv` if `requirements-lock.txt` changes.
+  - Pull upstream updates only on breakage or user request (see "Decided: do not raise again"), via the steps in Working rules.
 
 ## Layout
 
@@ -44,6 +44,7 @@ Local MCP server deployment for Monarch Money (based on `robcerda/monarch-mcp-se
   - `.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt --require-hashes`
   - `.\.venv\Scripts\python.exe -m pip install -e . --no-deps`
   - `Stop-ScheduledTask MonarchMCPServer; Start-ScheduledTask MonarchMCPServer`
+  - `git push` (local `master` tracks `origin/master`; plain `git pull` pulls from `origin`, not `upstream`).
 
 ## Environment
 
@@ -56,6 +57,7 @@ Local MCP server deployment for Monarch Money (based on `robcerda/monarch-mcp-se
 - **Remote HTTPS / Cloudflare Tunnel exposure** — declined 2026-12-20 — local PC agents only (`http://127.0.0.1:8842/mcp` + `stdio`).
 - **Read-only mode (`MONARCH_MCP_READ_ONLY=1`)** — declined 2026-12-20 — full read/write (`MONARCH_MCP_READ_ONLY=0`) chosen for local-only endpoint.
 - **Scraping Edge's encrypted cookie DB for unattended re-login** — rejected 2026-12-20 — violates browser/OS security boundaries and Monarch gates programmatic login with CAPTCHA/MFA; replaced with one-click Start Menu re-auth shortcut + daily expiry toast alert.
+- **Automatic upstream merging or upstream-change notifications** — declined 2026-12-20 — upstream is merged only when something breaks (daily health-check toast fires and re-auth does not fix it), or when the user asks; auto-merge would bypass review of code with read/write finance access.
 
 ## History
 
