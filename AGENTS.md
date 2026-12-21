@@ -4,7 +4,7 @@ Local MCP server deployment for Monarch Money (based on `robcerda/monarch-mcp-se
 
 ## Status (as of 2026-12-20)
 
-- **Setup complete and verified live. Bearer-token auth on HTTP added and verified locally (2026-12-20).** Cloudflare tunnel/Access not yet configured (user's step).
+- **Setup complete and verified live. Bearer-token auth on HTTP added (`9b00dca`) and verified locally and through the Cloudflare Tunnel on the custom domain (2026-12-20).** Tunnel route, main Access app (One-time PIN) and `/mcp` Bypass app are configured by the user; the hostname lives only in git-ignored `data/allowed_hosts.txt`.
 - Upstream cloned at `6ae1caa` (`robcerda/monarch-mcp-server` `main`), branched locally to `master` with `upstream` = `robcerda/monarch-mcp-server` and `origin` = personal GitHub repo (public, default branch `master`; first pushed 2026-12-20 at `c12391c`).
 - Python 3.12 `.venv` installed from `requirements-lock.txt --require-hashes` + `pip install -e . --no-deps` (`mcp==1.30.0`, `monarchmoneycommunity==1.7.1`, `gql==4.4.0`, `keyring==25.7.0`). `pytest` + `pytest-asyncio` installed unpinned for tests only.
 - Tests: `.\.venv\Scripts\python.exe -m pytest -q` → **715 passed, 1 skipped** (upstream 690 + 25 in `tests/test_bearer_auth.py`).
@@ -14,8 +14,9 @@ Local MCP server deployment for Monarch Money (based on `robcerda/monarch-mcp-se
 
 ## Where work picks up next
 
-- **User step (Cloudflare, not agent work):** create the tunnel route to `http://127.0.0.1:8842`, an Access application with One-time PIN for browser paths, and a Bypass policy on `/mcp` (see "Bearer auth"). Before testing through the tunnel, put the public hostname in git-ignored `data/allowed_hosts.txt` (one per line) and restart `MonarchMCPServer`; without it the server's Host check answers 421. Then verify through the public hostname: no token → 401, wrong token → 401, correct token → `tools/list` works.
-- Wire the endpoint into LLM clients as needed; every HTTP client must send `Authorization: Bearer <token>`.
+- Deployment complete, local and remote. No open work.
+- Wire the endpoint (local `http://127.0.0.1:8842/mcp` or `https://<custom domain>/mcp`) into LLM clients as needed; every HTTP client must send `Authorization: Bearer <token>`.
+- If the hostname changes, update `data/allowed_hosts.txt` and restart `MonarchMCPServer` (otherwise the Host check answers 421).
 - Pull upstream updates only on breakage or user request (see "Decided: do not raise again"), via the steps in Working rules.
 
 ## Bearer auth
@@ -76,11 +77,12 @@ Local MCP server deployment for Monarch Money (based on `robcerda/monarch-mcp-se
 ## Decided: do not raise again
 
 - **Cloudflare service tokens for MCP clients** — declined 2026-12-20 — dashboard secret display is broken in the user's UI; bearer token on `/mcp` + Access Bypass used instead.
-- **Read-only mode (`MONARCH_MCP_READ_ONLY=1`)** — declined 2026-12-20 — full read/write (`MONARCH_MCP_READ_ONLY=0`).
+- **Read-only mode (`MONARCH_MCP_READ_ONLY=1`)** — declined 2026-12-20, re-confirmed the same day after the tunnel was approved — full read/write (`MONARCH_MCP_READ_ONLY=0`) stays with the endpoint remotely reachable behind the bearer token.
 - **Scraping Edge's encrypted cookie DB for unattended re-login** — rejected 2026-12-20 — violates browser/OS security boundaries and Monarch gates programmatic login with CAPTCHA/MFA; replaced with one-click Start Menu re-auth shortcut + daily expiry toast alert.
 - **Automatic upstream merging or upstream-change notifications** — declined 2026-12-20 — upstream is merged only when something breaks (daily health-check toast fires and re-auth does not fix it), or when the user asks; auto-merge would bypass review of code with read/write finance access.
 
 ## History
 
 - **2026-12-20:** Initial setup from `robcerda/monarch-mcp-server` (`6ae1caa`). Installed `.venv` from `requirements-lock.txt`, authenticated via browser cookie into Windows Credential Manager, registered `MonarchMCPServer` (`127.0.0.1:8842/mcp`, full read/write) and `MonarchMCPHealthCheck` (daily 9:00 AM toast alert), created `Re-auth Monarch MCP` Start Menu shortcut. Verified live via MCP Streamable HTTP (`initialize`, `list_tools` = 71 tools, `check_auth_status`, `get_accounts`, `get_account_sync_health` confirming Finicity + Plaid + MX connections), verified daily health check + toast notification, and verified full end-to-end re-auth run by user.
-- **2026-12-20:** "Remote HTTPS / Cloudflare Tunnel exposure" (declined earlier the same day) reversed by the user: tunnel + Access PIN + `/mcp` Bypass + server bearer token. Added `bearer_auth.py`, token minted by the user, launcher/health check/re-auth updated. Live local verification on `127.0.0.1:8842`: no token, wrong token, Basic scheme, `GET /mcp`, `/`, `/health`, `/mcp/` → all 401 with no session header and no data; correct token → `tools/list` = 71 tools, `get_accounts` OK; health check `HEALTHY`; re-auth verify step OK; `server.log` / `health_check.log` contain neither token nor hash.
+- **2026-12-20:** "Remote HTTPS / Cloudflare Tunnel exposure" (declined earlier the same day) reversed by the user: tunnel + Access PIN + `/mcp` Bypass + server bearer token. Added `bearer_auth.py`, token minted by the user, launcher/health check/re-auth updated. Live local verification on `127.0.0.1:8842`: no token, wrong token, Basic scheme, `GET /mcp`, `/`, `/health`, `/mcp/` → all 401 with no session header and no data; correct token → `tools/list` = 71 tools, `get_accounts` OK; health check `HEALTHY`; re-auth verify step OK; `server.log` / `health_check.log` contain neither token nor hash. Committed as `9b00dca`.
+- **2026-12-20:** Through-tunnel verification on the custom domain after the user added the `/mcp` Bypass app: before the Bypass, every `/mcp` request got 302 to the Access login and none reached the server. After it, with no token or a wrong token, `POST /mcp` got 401 from the server (`WWW-Authenticate: Bearer`, no session header, no data). With the correct token, `tools/list` returned 71 tools. `GET /` still got 302 to Access.
