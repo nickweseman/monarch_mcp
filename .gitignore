@@ -93,3 +93,6 @@ logs/
 tmp/
 temp/
 .tmp/
+# Local deployment (not upstream)
+data/allowed_hosts.txt
+.claude/
